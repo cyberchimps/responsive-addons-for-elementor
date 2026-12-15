@@ -839,7 +839,7 @@ private function rael_find_element_recursive($elements, $widget_id) {
 			<img src="<?php echo esc_url( RAEL_URL . 'admin/images/rae-logo-mini.png' ); ?>" alt="<?php esc_attr_e( 'Responsive Addons for Elementor logo', 'responsive-addons-for-elementor' ); ?>" width="48" height="48" style="flex:0 0 auto;">
 			<div>
 				<p style="margin:0 0 6px;"><strong><?php esc_html_e( 'Responsive Addons For Elementor is being deprecated.', 'responsive-addons-for-elementor' ); ?></strong></p>
-				<p style="margin:0 0 6px;"><?php esc_html_e( 'Many of the widgets and features from this plugin are now available in Elementor. We\'re therefore retiring Responsive Addons For Elementor.', 'responsive-addons-for-elementor' ); ?><br><?php esc_html_e( 'We recommend switching to Elementor for future use.', 'responsive-addons-for-elementor' ); ?></p>
+				<p style="margin:0 0 6px;"><?php esc_html_e( 'Many of the widgets and features from this plugin are now available in Elementor. We\'re therefore retiring Responsive Addons For Elementor.', 'responsive-addons-for-elementor' ); ?><br><?php esc_html_e( 'We recommend switching to Elementor for future use.', 'responsive-addons-for-elementor' ); ?> <a href="https://cyberchimps.com/blog/retiring-rae-and-rb-plugins/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more', 'responsive-addons-for-elementor' ); ?></a></p>
 				<p style="margin:0;"><a href="<?php echo esc_url( $dismiss_url ); ?>"><?php esc_html_e( 'Dismiss', 'responsive-addons-for-elementor' ); ?></a></p>
 			</div>
 		</div>
