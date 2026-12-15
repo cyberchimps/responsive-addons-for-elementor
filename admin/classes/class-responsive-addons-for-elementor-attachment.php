@@ -61,11 +61,11 @@ if ( ! class_exists( 'Responsive_Addons_For_Elementor_Attachment' ) ) {
 		public function rae_custom_field_attachment_link_save( $post, $attachment ) {
 
 			if ( isset( $attachment['rael-custom-link'] ) ) {
-				update_post_meta( $post['ID'], 'rael-custom-link', $attachment['rael-custom-link'] );
+				update_post_meta( $post['ID'], 'rael-custom-link', esc_url_raw( wp_unslash( $attachment['rael-custom-link'] ) ) );
 			}
 
 			if ( isset( $attachment['rael-categories'] ) ) {
-				update_post_meta( $post['ID'], 'rael-categories', $attachment['rael-categories'] );
+				update_post_meta( $post['ID'], 'rael-categories', sanitize_text_field( wp_unslash( $attachment['rael-categories'] ) ) );
 			}
 
 			return $post;
