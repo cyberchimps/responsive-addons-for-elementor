@@ -22,7 +22,7 @@ if ( ! class_exists( 'Responsive_Addons_For_Elementor_Attachment' ) ) {
 		public function __construct() {
 			add_filter( 'attachment_fields_to_edit', array( $this, 'rae_custom_field_attachment_link' ), 11, 2 );
 			add_filter( 'attachment_fields_to_save', array( $this, 'rae_custom_field_attachment_link_save' ), 11, 2 );
-			add_action('import_end', array($this, 'rae_sync_attachment_categories'));
+			add_action('import_end', array($this, 'rae_sync_attachment_categories'));	
 			add_action('add_attachment', array($this, 'rae_sync_duplicate_attachment_categories'));
 	}
 
