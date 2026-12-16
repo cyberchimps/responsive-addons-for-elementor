@@ -2165,13 +2165,13 @@ class Responsive_Addons_For_Elementor_Image_Gallery extends Widget_Base
 						\Elementor\Icons_Manager::render_icon($settings['rael_new_overlay_icon_hover'], array('aria-hidden' => 'true'));
 						$output .= ob_get_clean();
 					} elseif (! empty($settings['rael_overlay_icon_hover'])) {
-						$output .= '<i class="' . $settings['rael_overlay_icon_hover'] . '" aria-hidden="true"></i>';
+						$output .= '<i class="' . esc_attr( $settings['rael_overlay_icon_hover'] ) . '" aria-hidden="true"></i>';
 					}
 					$output .= '</span>';
 				}
 			} else {
 				$output .= '<span class="rael-overlay-icon">';
-				$output .= '<i class="' . $settings['rael_overlay_icon_hover'] . '" aria-hidden="true"></i>';
+				$output .= '<i class="' . esc_attr( $settings['rael_overlay_icon_hover'] ) . '" aria-hidden="true"></i>';
 				$output .= '</span>';
 			}
 		} elseif ('photo' === $settings['rael_overlay_image_type']) {
