@@ -71,7 +71,7 @@ if ( ! class_exists( 'Responsive_Addons_For_Elementor_Attachment' ) ) {
 			return $post;
 		}
 
-			public function rae_sync_attachment_categories()
+		public function rae_sync_attachment_categories()
 		{
 
 			global $wpdb;
