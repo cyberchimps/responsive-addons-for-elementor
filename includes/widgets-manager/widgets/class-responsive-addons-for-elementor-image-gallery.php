@@ -2165,13 +2165,13 @@ class Responsive_Addons_For_Elementor_Image_Gallery extends Widget_Base
 						\Elementor\Icons_Manager::render_icon($settings['rael_new_overlay_icon_hover'], array('aria-hidden' => 'true'));
 						$output .= ob_get_clean();
 					} elseif (! empty($settings['rael_overlay_icon_hover'])) {
-						$output .= '<i class="' . $settings['rael_overlay_icon_hover'] . '" aria-hidden="true"></i>';
+						$output .= '<i class="' . esc_attr( $settings['rael_overlay_icon_hover'] ) . '" aria-hidden="true"></i>';
 					}
 					$output .= '</span>';
 				}
 			} else {
 				$output .= '<span class="rael-overlay-icon">';
-				$output .= '<i class="' . $settings['rael_overlay_icon_hover'] . '" aria-hidden="true"></i>';
+				$output .= '<i class="' . esc_attr( $settings['rael_overlay_icon_hover'] ) . '" aria-hidden="true"></i>';
 				$output .= '</span>';
 			}
 		} elseif ('photo' === $settings['rael_overlay_image_type']) {
@@ -2514,10 +2514,10 @@ class Responsive_Addons_For_Elementor_Image_Gallery extends Widget_Base
 
 					foreach ($cat_arr as $value) {
 						$cat      = trim($value);
-						$cat_slug = strtolower(str_replace(' ', '-', $cat));
+						$cat_slug = esc_attr(strtolower(str_replace(' ', '-', $cat)));
 
 						$image_cat[]             = $cat_slug;
-						$cat_filter[$cat_slug] = $cat;
+						$cat_filter[$cat_slug] = esc_html($cat);
 					}
 				}
 			}
@@ -2717,7 +2717,7 @@ class Responsive_Addons_For_Elementor_Image_Gallery extends Widget_Base
 		if ('carousel' !== $settings['rael_gallery_style']) {
 			echo '<div ' . wp_kses_post($this->get_render_attribute_string('grid-wrap')) . '>';
 		}
-		echo \Elementor\Utils::print_unescaped_internal_string( $output );
+		echo wp_kses_post( $output );
 		if ('carousel' !== $settings['rael_gallery_style']) {
 			echo '</div>';
 		}
