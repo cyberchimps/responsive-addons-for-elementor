@@ -2514,10 +2514,10 @@ class Responsive_Addons_For_Elementor_Image_Gallery extends Widget_Base
 
 					foreach ($cat_arr as $value) {
 						$cat      = trim($value);
-						$cat_slug = strtolower(str_replace(' ', '-', $cat));
+						$cat_slug = esc_attr(strtolower(str_replace(' ', '-', $cat)));
 
 						$image_cat[]             = $cat_slug;
-						$cat_filter[$cat_slug] = $cat;
+						$cat_filter[$cat_slug] = esc_html($cat);
 					}
 				}
 			}
@@ -2717,7 +2717,7 @@ class Responsive_Addons_For_Elementor_Image_Gallery extends Widget_Base
 		if ('carousel' !== $settings['rael_gallery_style']) {
 			echo '<div ' . wp_kses_post($this->get_render_attribute_string('grid-wrap')) . '>';
 		}
-		echo \Elementor\Utils::print_unescaped_internal_string( $output );
+		echo wp_kses_post( $output );
 		if ('carousel' !== $settings['rael_gallery_style']) {
 			echo '</div>';
 		}

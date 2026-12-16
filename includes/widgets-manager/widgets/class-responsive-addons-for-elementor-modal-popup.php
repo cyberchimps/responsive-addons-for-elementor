@@ -2792,10 +2792,10 @@ class Responsive_Addons_For_Elementor_Modal_Popup extends Widget_Base {
 							\Elementor\Icons_Manager::render_icon( $settings['rael_new_icon'], array( 'aria-hidden' => 'true' ) );
 							$inner_html = ob_get_clean();
 						} elseif ( ! empty( $settings['rael_icon'] ) ) {
-							$inner_html = '<i class="' . $settings['rael_icon'] . '" aria-hidden="true"></i>';
+							$inner_html = '<i class="' . esc_attr( $settings['rael_icon'] ) . '" aria-hidden="true"></i>';
 						}
 					} elseif ( ! empty( $settings['rael_icon'] ) ) {
-						$inner_html = '<i class="' . $settings['rael_icon'] . '" aria-hidden="true"></i>';
+						$inner_html = '<i class="' . esc_attr( $settings['rael_icon'] ) . '" aria-hidden="true"></i>';
 					}
 
 					break;
