@@ -1428,6 +1428,17 @@ class Helper {
 	}
 
 	public static function rael_ajax_select2_posts_filter_autocomplete() {
+		// This is an editor-only autocomplete used while building a page in
+		// Elementor. It is registered on the nopriv hook too (so the editor's
+		// own logged-in request still reaches it the same way), but it must
+		// never answer a visitor who cannot edit content: without this check
+		// it is a fully unauthenticated endpoint that can enumerate every
+		// user on the site, including a yes/no "does this email have an
+		// account" oracle via the 'user' branch below.
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json( array( 'results' => array() ) );
+		}
+
 		$post_type   = 'post';
 		$source_name = 'post_type';
 
@@ -1461,7 +1472,7 @@ class Helper {
 			case 'user':
 				$users = array();
 
-				foreach ( get_users( array( 'search' => "*{$search}*" ) ) as $user ) {
+				foreach ( get_users( array( 'search' => "*{$search}*", 'number' => 20 ) ) as $user ) {
 					$user_id           = $user->ID;
 					$user_name         = $user->display_name;
 					$users[ $user_id ] = $user_name;
