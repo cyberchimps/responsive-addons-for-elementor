@@ -387,7 +387,10 @@ class Login_Register {
 			$register_actions    = ! empty( $settings['rael_successful_register_action'] ) ? (array) $settings['rael_successful_register_action'] : array();
 			$custom_redirect_url = ! empty( $settings['rael_register_redirect_url']['url'] ) ? $settings['rael_register_redirect_url']['url'] : '/';
 			if ( ! empty( $settings['rael_register_user_role'] ) ) {
-				$user_data['role'] = sanitize_text_field( $settings['rael_register_user_role'] );
+				$requested_role = sanitize_key( $settings['rael_register_user_role'] );
+				if ( self::is_role_safe_for_self_registration( $requested_role ) ) {
+					$user_data['role'] = $requested_role;
+				}
 			}
 
 			// set email related stuff.
@@ -428,7 +431,7 @@ class Login_Register {
 		}
 
 		if ( 'administrator' === strtolower( $user_data['role'] ) ) {
-			$user_data['role'] = ! empty( $settings['rael_register_user_role'] ) ? $settings['rael_register_user_role'] : get_option( 'default_role' );
+			$user_data['role'] = get_option( 'default_role' );
 		}
 
 		$user_id = wp_insert_user( $user_data );
@@ -531,6 +534,41 @@ class Login_Register {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Checks whether a role is safe to assign through public self-registration.
+	 *
+	 * The registration form is reachable by anyone, including visitors with no
+	 * account at all. A role must never be assigned here if it carries any
+	 * capability that grants administrative control over the site, regardless
+	 * of what is stored in the widget's settings.
+	 *
+	 * @param string $role Role slug requested by the stored widget settings.
+	 * @return bool True if the role has no administrative capabilities.
+	 */
+	public static function is_role_safe_for_self_registration( $role ) {
+		$dangerous_caps = array(
+			'manage_options',
+			'create_users',
+			'promote_users',
+			'install_plugins',
+			'edit_others_pages',
+			'delete_users',
+		);
+
+		$wp_role = get_role( $role );
+		if ( ! $wp_role ) {
+			return false; // Not a real, registered role.
+		}
+
+		foreach ( $dangerous_caps as $cap ) {
+			if ( ! empty( $wp_role->capabilities[ $cap ] ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	public function rael_get_widget_settings( $page_id, $widget_id ) {
