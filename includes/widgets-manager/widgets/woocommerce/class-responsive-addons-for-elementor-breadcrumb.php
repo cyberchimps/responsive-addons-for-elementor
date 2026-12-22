@@ -208,7 +208,11 @@ class Responsive_Addons_For_Elementor_Breadcrumb extends Widget_Base {
 			return;
 		}
 
+		ob_start();
 		woocommerce_breadcrumb();
+		$breadcrumb = ob_get_clean();
+
+		echo strip_shortcodes( $breadcrumb ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**
