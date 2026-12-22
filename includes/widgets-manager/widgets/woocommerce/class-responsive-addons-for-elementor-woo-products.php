@@ -3804,9 +3804,20 @@ class Responsive_Addons_For_Elementor_Woo_Products extends Widget_Base {
 	 * @access public
 	 */
 	public function build_product_query( $settings ) {
+		$post_statuses = array( 'publish' );
+
+		// Only an authenticated editor previewing this exact widget in Elementor
+		// may also see pending/scheduled products; anonymous front-end visitors
+		// must never see a product before it is actually published.
+		if ( current_user_can( 'edit_products' )
+			&& ( \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode() ) ) {
+			$post_statuses[] = 'pending';
+			$post_statuses[] = 'future';
+		}
+
 		$args = array(
 			'post_type'      => 'product',
-			'post_status'    => array( 'publish', 'pending', 'future' ),
+			'post_status'    => $post_statuses,
 			'posts_per_page' => $settings['rael_products_count'] ? $settings['rael_products_count'] : 4,
 			'order'          => ( isset( $settings['rael_order'] ) ? $settings['rael_order'] : 'desc' ),
 			'offset'         => $settings['rael_products_offset'],
