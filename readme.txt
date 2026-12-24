@@ -7,7 +7,7 @@ Tested up to: 7.2
 Elementor tested up to: 4.0
 Elementor Pro tested up to: 4.0
 Requires PHP: 5.6
-Stable tag: 2.2.5
+Stable tag: 2.2.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -277,6 +277,10 @@ If you like Responsive Addons for Elementor, consider checking out our other Wor
 The Development Version of the Responsive Addons for Elementor plugin is located at [https://github.com/cyberchimps/responsive-addons-for-elementor](https://github.com/cyberchimps/responsive-addons-for-elementor)
 
 == Changelog ==
+= 2.2.6 - 24th December 2026 =
+
+* Fix: Addressed security issues across the Login/Register, Products, Product Carousel, Search Form and Woo Breadcrumb widgets.
+
 = 2.2.5 - 16th December 2026 =
 - Fix: Addressed a security issue in the Image Gallery and Modal Popup widgets.
 

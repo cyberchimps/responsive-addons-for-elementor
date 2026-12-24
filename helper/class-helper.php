@@ -791,6 +791,155 @@ class Helper {
 	}
 
 	/**
+	 * Reduce client-supplied query arguments to a strict allowlist.
+	 *
+	 * The AJAX handlers receive their WP_Query arguments from the browser. Passing
+	 * those straight to WP_Query lets a visitor inject date_query, meta_query and
+	 * nested "relation" values that WordPress concatenates into SQL. Only the keys
+	 * the plugin itself generates are kept, and every value is re-validated.
+	 *
+	 * @param mixed $args Arguments parsed from the request.
+	 * @return array Safe WP_Query arguments.
+	 */
+	public static function sanitize_query_args( $args ) {
+		if ( ! is_array( $args ) ) {
+			return array();
+		}
+
+		$clean = array();
+
+		if ( isset( $args['post_type'] ) ) {
+			$types = array();
+			foreach ( (array) $args['post_type'] as $type ) {
+				if ( ! is_string( $type ) ) {
+					continue;
+				}
+				if ( 'any' === $type || ( post_type_exists( $type ) && is_post_type_viewable( $type ) ) ) {
+					$types[] = $type;
+				}
+			}
+			if ( $types ) {
+				$clean['post_type'] = ( 1 === count( $types ) ) ? $types[0] : $types;
+			}
+		}
+
+		if ( isset( $args['post_status'] ) ) {
+			$statuses = array_intersect( array_map( 'sanitize_key', array_filter( (array) $args['post_status'], 'is_scalar' ) ), array( 'publish', 'pending', 'future' ) );
+			if ( $statuses ) {
+				$clean['post_status'] = array_values( $statuses );
+			}
+		}
+
+		foreach ( array( 'posts_per_page' => 'intval', 'offset' => 'absint', 'paged' => 'absint', 'ignore_sticky_posts' => 'absint' ) as $key => $cast ) {
+			if ( isset( $args[ $key ] ) && is_scalar( $args[ $key ] ) ) {
+				$clean[ $key ] = $cast( $args[ $key ] );
+			}
+		}
+
+		foreach ( array( 'post__in', 'post__not_in', 'author__in' ) as $key ) {
+			if ( isset( $args[ $key ] ) ) {
+				$clean[ $key ] = array_map( 'absint', array_filter( (array) $args[ $key ], 'is_scalar' ) );
+			}
+		}
+
+		if ( isset( $args['orderby'] ) && is_string( $args['orderby'] ) ) {
+			$clean['orderby'] = sanitize_key( $args['orderby'] );
+		}
+		if ( isset( $args['order'] ) && is_string( $args['order'] ) ) {
+			$clean['order'] = ( 'ASC' === strtoupper( $args['order'] ) ) ? 'ASC' : 'DESC';
+		}
+		if ( isset( $args['meta_key'] ) && is_string( $args['meta_key'] ) ) {
+			$clean['meta_key'] = sanitize_key( $args['meta_key'] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		}
+		if ( isset( $args['s'] ) && is_string( $args['s'] ) ) {
+			$clean['s'] = sanitize_text_field( $args['s'] );
+		}
+
+		if ( ! empty( $args['tax_query'] ) ) {
+			$clean['tax_query'] = self::sanitize_query_clauses( $args['tax_query'], 'tax' ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+		}
+		if ( ! empty( $args['meta_query'] ) ) {
+			$clean['meta_query'] = self::sanitize_query_clauses( $args['meta_query'], 'meta' ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		}
+
+		// Everything else (date_query, post_parent, fields, etc.) is dropped on purpose.
+		return $clean;
+	}
+
+	/**
+	 * Recursively validate tax_query / meta_query clauses.
+	 *
+	 * @param mixed  $clauses Raw clauses.
+	 * @param string $kind    'tax' or 'meta'.
+	 * @param int    $depth   Current nesting depth.
+	 * @return array
+	 */
+	private static function sanitize_query_clauses( $clauses, $kind, $depth = 0 ) {
+		$clean = array();
+		if ( ! is_array( $clauses ) || $depth > 3 ) {
+			return $clean;
+		}
+
+		$clean_values = static function ( $value ) {
+			if ( is_array( $value ) ) {
+				return array_map( 'sanitize_text_field', array_filter( $value, 'is_scalar' ) );
+			}
+			return is_scalar( $value ) ? sanitize_text_field( (string) $value ) : '';
+		};
+
+		foreach ( $clauses as $key => $clause ) {
+			if ( 'relation' === $key ) {
+				$clean['relation'] = ( is_string( $clause ) && 'OR' === strtoupper( $clause ) ) ? 'OR' : 'AND';
+				continue;
+			}
+			if ( ! is_int( $key ) || ! is_array( $clause ) ) {
+				continue; // Only numeric entries holding arrays are valid clauses.
+			}
+
+			$is_leaf = ( 'tax' === $kind ) ? isset( $clause['taxonomy'] ) : ( isset( $clause['key'] ) || isset( $clause['compare'] ) || isset( $clause['value'] ) );
+			if ( ! $is_leaf ) {
+				$clean[] = self::sanitize_query_clauses( $clause, $kind, $depth + 1 );
+				continue;
+			}
+
+			$item = array();
+			if ( 'tax' === $kind ) {
+				if ( ! is_string( $clause['taxonomy'] ) || ! taxonomy_exists( $clause['taxonomy'] ) ) {
+					continue;
+				}
+				$item['taxonomy'] = $clause['taxonomy'];
+				$field            = isset( $clause['field'] ) && is_string( $clause['field'] ) ? $clause['field'] : 'term_id';
+				$item['field']    = in_array( $field, array( 'term_id', 'slug', 'name', 'id', 'term_taxonomy_id' ), true ) ? $field : 'term_id';
+				if ( isset( $clause['terms'] ) ) {
+					$item['terms'] = $clean_values( $clause['terms'] );
+				}
+				$operator         = isset( $clause['operator'] ) && is_string( $clause['operator'] ) ? strtoupper( $clause['operator'] ) : 'IN';
+				$item['operator'] = in_array( $operator, array( 'IN', 'NOT IN', 'AND', 'EXISTS', 'NOT EXISTS' ), true ) ? $operator : 'IN';
+				if ( isset( $clause['include_children'] ) ) {
+					$item['include_children'] = (bool) $clause['include_children'];
+				}
+			} else {
+				if ( isset( $clause['key'] ) && is_scalar( $clause['key'] ) ) {
+					$item['key'] = sanitize_text_field( (string) $clause['key'] );
+				}
+				if ( isset( $clause['value'] ) ) {
+					$item['value'] = $clean_values( $clause['value'] );
+				}
+				$compare = isset( $clause['compare'] ) && is_string( $clause['compare'] ) ? strtoupper( $clause['compare'] ) : '=';
+				if ( in_array( $compare, array( '=', '!=', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'IN', 'NOT IN', 'BETWEEN', 'NOT BETWEEN', 'EXISTS', 'NOT EXISTS' ), true ) ) {
+					$item['compare'] = $compare;
+				}
+				if ( isset( $clause['type'] ) && is_string( $clause['type'] ) && in_array( strtoupper( $clause['type'] ), array( 'NUMERIC', 'BINARY', 'CHAR', 'DATE', 'DATETIME', 'DECIMAL', 'SIGNED', 'TIME', 'UNSIGNED' ), true ) ) {
+					$item['type'] = strtoupper( $clause['type'] );
+				}
+			}
+			$clean[] = $item;
+		}
+
+		return $clean;
+	}
+
+	/**
 	 * This function is responsible for get the post data.
 	 * It will return HTML markup with AJAX call and with normal call.
 	 *
@@ -802,6 +951,7 @@ class Helper {
 		$args = array();
 		if ( isset( $_POST['args'] ) ) {
 			parse_str( sanitize_text_field( wp_unslash( $_POST['args'] ) ), $args );
+			$args = self::sanitize_query_args( $args );
 		}
 		if ( empty( $_POST['nonce'] ) ) {
 			$err_msg = __( 'Insecure form submitted without security token', 'responsive-addons-for-elementor' );
@@ -849,7 +999,7 @@ class Helper {
 		$settings['rael_widget_id'] = $widget_id;
 		$settings['rael_page_id']   = $page_id;
 		$html                       = '';
-		$class                      = '\\' . str_replace( '\\\\', '\\', isset( $_REQUEST['class'] ) ? $_REQUEST['class'] : '' );// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$class                      = '\\' . str_replace( '\\\\', '\\', isset( $_REQUEST['class'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['class'] ) ) : '' );
 		if ( isset( $_REQUEST['page'] ) ) {
 			$args['offset'] = (int) $args['offset'] + ( ( (int) $_REQUEST['page'] - 1 ) * (int) $args['posts_per_page'] );
 		}
@@ -998,6 +1148,7 @@ class Helper {
 
 		if ( is_string( $args_raw ) ) {
 			parse_str( $args_raw, $args );
+			$args = self::sanitize_query_args( $args );
 		}
 
 		$settings_raw = isset( $_REQUEST['settings'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['settings'] ) ) : '';
@@ -1063,6 +1214,7 @@ class Helper {
 
 		if ( is_string( $args_raw ) ) {
 			parse_str( $args_raw, $args );
+			$args = self::sanitize_query_args( $args );
 		}
 
 		$settings_raw = isset( $_REQUEST['settings'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['settings'] ) ) : '';
@@ -1276,6 +1428,17 @@ class Helper {
 	}
 
 	public static function rael_ajax_select2_posts_filter_autocomplete() {
+		// This is an editor-only autocomplete used while building a page in
+		// Elementor. It is registered on the nopriv hook too (so the editor's
+		// own logged-in request still reaches it the same way), but it must
+		// never answer a visitor who cannot edit content: without this check
+		// it is a fully unauthenticated endpoint that can enumerate every
+		// user on the site, including a yes/no "does this email have an
+		// account" oracle via the 'user' branch below.
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json( array( 'results' => array() ) );
+		}
+
 		$post_type   = 'post';
 		$source_name = 'post_type';
 
@@ -1309,7 +1472,7 @@ class Helper {
 			case 'user':
 				$users = array();
 
-				foreach ( get_users( array( 'search' => "*{$search}*" ) ) as $user ) {
+				foreach ( get_users( array( 'search' => "*{$search}*", 'number' => 20 ) ) as $user ) {
 					$user_id           = $user->ID;
 					$user_name         = $user->display_name;
 					$users[ $user_id ] = $user_name;

@@ -784,7 +784,7 @@ class Responsive_Addons_For_Elementor_Search_Form extends Widget_Base {
 				'type'        => 'search',
 				'name'        => 's',
 				'title'       => __( 'Search', 'responsive-addons-for-elementor' ),
-				'value'       => get_search_query(),
+				'value'       => strip_shortcodes( get_search_query() ),
 			)
 		);
 
